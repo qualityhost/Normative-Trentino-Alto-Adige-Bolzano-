@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard Normative Locazioni Turistiche | Trentino-Alto Adige</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+    <!-- Chosen Palette: Minimalist Neutral (White/Light Gray, with Primary Blue for interaction and Slate for text) -->
+    <!-- Application Structure Plan: La struttura è stata modificata in una dashboard a confronto (Split-View) anziché a schede (Tabs). L'utente seleziona l'argomento (compliance, requirements, limitations) tramite un menu laterale/superiore. Una volta selezionato l'argomento, il contenuto viene visualizzato in due colonne affiancate: una per la PAT (Trento) e una per la PAB (Bolzano). Questa struttura è stata scelta per facilitare il confronto diretto dei requisiti normativi tra le due Province, ottimizzando l'analisi per la studentessa. -->
+    <!-- Visualization & Content Choices: Informazioni del Report: Tutti i blocchi di testo (adempimenti, limiti, dimensioni) per PAT/PAB. Obiettivo: Confrontare e Organizzare. Metodo: Blocchi di contenuto dinamici in layout Grid a due colonne. Interazione: L'utente seleziona la categoria (pulsanti di filtro). Una funzione JS (loadContent) aggiorna contemporaneamente le due colonne con i dati pertinenti estratti da un oggetto JS (guideData). Giustificazione: La vista affiancata è il metodo più intuitivo per comparare normative regionali. Libreria/Metodo: Vanilla JS per il layout dinamico. Conferma NO SVG/Mermaid. -->
+    <!-- CONFIRMATION: NO SVG graphics used. NO Mermaid JS used. -->
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+        .filter-btn.active {
+            background-color: #3b82f6; /* Blue 500 */
+            color: #ffffff;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            transform: translateY(-1px);
+        }
+        .filter-btn {
+            transition: all 0.15s ease;
+        }
+        h3 {
+            @apply text-lg font-semibold text-slate-800 mt-4 mb-2;
+        }
+        p, ul {
+            @apply text-slate-700 leading-relaxed;
+        }
+        ul {
+            @apply list-disc list-inside pl-4;
+        }
+        li {
+            @apply mb-1;
+        }
+        a {
+            @apply text-blue-600 hover:text-blue-800 underline font-medium;
+        }
+        strong {
+            @apply font-semibold text-slate-900;
+        }
+    </style>
+</head>
+<body class="bg-gray-100 text-slate-800">
+
+    <div class="container mx-auto p-4 sm:p-8 max-w-7xl">
+
+        <header class="mb-8 bg-white p-6 rounded-xl shadow-lg">
+            <h1 class="text-3xl md:text-4xl font-bold text-slate-800 text-center">
+                🗺️ Dashboard: Normative Locazioni Turistiche
+            </h1>
+            <p class="text-center text-lg text-slate-600 mt-2">Trentino (PAT) vs. Alto Adige (PAB)</p>
+        </header>
+
+        <section class="mb-8">
+            <h2 class="text-xl font-semibold mb-4 text-center">Seleziona Argomento di Confronto:</h2>
+            <div class="flex flex-wrap justify-center gap-4">
+                <button data-topic="compliance" class="filter-btn py-3 px-6 bg-white text-slate-700 border border-gray-300 rounded-full font-medium hover:bg-gray-50 shadow-md">Adempimenti & Riferimenti</button>
+                <button data-topic="requirements" class="filter-btn py-3 px-6 bg-white text-slate-700 border border-gray-300 rounded-full font-medium hover:bg-gray-50 shadow-md">Metrature & Altezze</button>
+                <button data-topic="limitations" class="filter-btn py-3 px-6 bg-white text-slate-700 border border-gray-300 rounded-full font-medium hover:bg-gray-50 shadow-md">Limitazioni Territoriali</button>
+            </div>
+        </section>
+
+        <main id="main-content-area" class="grid md:grid-cols-2 gap-6">
+
+            <!-- Colonna PAT (Trento) -->
+            <div id="content-trento" class="bg-white p-6 sm:p-8 rounded-xl shadow-lg border-t-4 border-blue-500 min-h-[500px]">
+                <h2 class="text-2xl font-bold text-blue-700 mb-4 border-b pb-2">Provincia Autonoma di Trento (PAT)</h2>
+                <div id="trento-content-display">
+                    <p class="text-center text-slate-500 mt-12">Seleziona un argomento qui sopra per confrontare le normative.</p>
+                </div>
+            </div>
+
+            <!-- Colonna PAB (Bolzano) -->
+            <div id="content-bolzano" class="bg-white p-6 sm:p-8 rounded-xl shadow-lg border-t-4 border-red-500 min-h-[500px]">
+                <h2 class="text-2xl font-bold text-red-700 mb-4 border-b pb-2">Provincia Autonoma di Bolzano (PAB)</h2>
+                <div id="bolzano-content-display">
+                    <p class="text-center text-slate-500 mt-12">Seleziona un argomento qui sopra per confrontare le normative.</p>
+                </div>
+            </div>
+
+        </main>
+
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+
+            const guideData = {
+                compliance: {
+                    trento: {
+                        title: "1. Adempimenti e Riferimenti (PAT)",
+                        content: [
+                            { type: 'h3', text: 'Legge di Riferimento' },
+                            { type: 'p', text: 'Legge Provinciale 15 maggio 2002, n. 7 (Art. 37-bis per gli "Alloggi per uso turistico" - affitti brevi).' },
+                            { type: 'link', text: 'Informazioni Generali PAT', url: 'https://www.provincia.tn.it/Servizi/Alloggi-per-uso-turistico' },
+                            { type: 'h3', text: 'Adempimenti Essenziali' },
+                            { type: 'list', items: [
+                                '<strong>Comunicazione Obbligatoria (Prima):</strong> Presentata al Comune tramite il portale provinciale prima di iniziare l\'attività.',
+                                '<strong>Portale per la Comunicazione:</strong> <a href="http://www.alloggituristici.provincia.tn.it" target="_blank" rel="noopener noreferrer">alloggituristici.provincia.tn.it</a> (Accesso SPID/CPS).',
+                                '<strong>CIN:</strong> Obbligatorio (sostituisce il CIPAT provinciale) tramite la Banca dati nazionale (BDSR).',
+                                '<strong>SCIA:</strong> Richiesta SOLO se l\'attività è imprenditoriale (più di quattro appartamenti). Presentata al SUAP comunale.',
+                                '<strong>Imposta di Soggiorno:</strong> Obbligo di riscossione e versamento a Trentino Riscossioni S.p.A. (Verificare la sezione dedicata sul sito di <a href="http://www.trentinoriscossionispa.it" target="_blank" rel="noopener noreferrer">Trentino Riscossioni</a>).',
+                                '<strong>Alloggiati:</strong> Comunicazione telematica delle presenze alla Questura (Portale Alloggiati Web).'
+                            ]}
+                        ]
+                    },
+                    bolzano: {
+                        title: "1. Adempimenti e Riferimenti (PAB)",
+                        content: [
+                            { type: 'h3', text: 'Legge di Riferimento' },
+                            { type: 'p', text: 'Legge Provinciale 11 maggio 1995, n. 12 (Disciplina dell\'affitto di camere ed appartamenti ammobiliati per ferie) e successive modifiche.' },
+                            { type: 'link', text: 'Informazioni Generali PAB', url: 'https://turismo.provincia.bz.it/it/esercizi-pubblici-affittacamere-appartamenti-privati' },
+                            { type: 'h3', text: 'Adempimenti Essenziali' },
+                            { type: 'list', items: [
+                                '<strong>Denuncia di attività/SCIA:</strong> Richiesta per l\'apertura. Si inoltra al Comune (spesso tramite il portale CIVIS).',
+                                '<strong>Link CIVIS (Affitto privato):</strong> <a href="https://civis.bz.it/it/servizi/servizio.html?id=1002822" target="_blank" rel="noopener noreferrer">civis.bz.it/affitto-privato</a>',
+                                '<strong>CIN:</strong> Obbligatorio (sostituisce il CIP provinciale) tramite la Banca dati nazionale (BDSR).',
+                                '<strong>Alloggiati:</strong> Comunicazione telematica delle presenze alla Questura.'
+                            ]}
+                        ]
+                    }
+                },
+                requirements: {
+                    trento: {
+                        title: "2. Metrature e Altezze (PAT)",
+                        content: [
+                            { type: 'p', text: 'I requisiti minimi sono stabiliti dal Decreto del Presidente della Provincia (DPP) 25 settembre 2003, n. 28-149/Leg. (Regolamento di esecuzione della L.P. 7/2002).' },
+                            { type: 'h3', text: 'Altezze Minime' },
+                            { type: 'p', text: '<strong>Altezza:</strong> Non inferiore a <strong>2,70 metri</strong> per i locali principali. Le riduzioni sono possibili per le zone montane o mansardate, ma devono essere specificamente ammesse dal Regolamento Edilizio Comunale.' },
+                            { type: 'h3', text: 'Metrature Minime (Esempi B&B/CAV)' },
+                            { type: 'list', items: [
+                                '<strong>Camera singola:</strong> Minimo 8-9 mq.',
+                                '<strong>Camera doppia:</strong> Minimo 12-14 mq.',
+                                '<strong>Monolocale (Alloggio con cottura):</strong> Deve rispettare la superficie minima per un\'unità abitativa minima, tipicamente tra 28 mq e 38 mq (dipende dal Regolamento Edilizio e d\'Igiene del Comune specifico).'
+                            ]},
+                            { type: 'p', text: '<strong>Ricerca Aggiuntiva:</strong> Cerca "DPP 28-149/Leg" per il testo integrale.' }
+                        ]
+                    },
+                    bolzano: {
+                        title: "2. Metrature e Altezze (PAB)",
+                        content: [
+                            { type: 'p', text: 'I requisiti sono definiti nel Regolamento di Esecuzione della L.P. 12/1995 (DPGP 21 ottobre 1996, n. 37). Devono essere rispettati gli standard di abitabilità edilizia e igienico-sanitaria comunali.' },
+                            { type: 'h3', text: 'Metrature Minime per Camere (Affittacamere)' },
+                            { type: 'list', items: [
+                                '<strong>Camera singola:</strong> Minimo 9 mq.',
+                                '<strong>Camera doppia (due letti):</strong> Minimo 14 mq.',
+                                '<strong>Per ogni letto aggiuntivo:</strong> + 5 mq.'
+                            ]},
+                            { type: 'h3', text: 'Altezze e Monolocali' },
+                            { type: 'p', text: '<strong>Altezza:</strong> Si applicano le altezze minime previste dal Regolamento Edilizio e d\'Igiene comunale, in genere 2,70 m, con deroghe per zone montane/mansarde.' },
+                            { type: 'p', text: '<strong>Appartamenti Ammobiliati/Monolocali:</strong> La superficie utile abitabile deve rispettare i requisiti minimi del regolamento edilizio per un alloggio abitativo minimo (spesso intorno a 28-30 mq), correlata anche al numero di letti.' },
+                            { type: 'p', text: '<strong>Ricerca Aggiuntiva:</strong> Cerca "DPGP 21 ottobre 1996, n. 37" per i testi ufficiali.' }
+                        ]
+                    }
+                },
+                limitations: {
+                    trento: {
+                        title: "3. Limitazioni Territoriali (PAT)",
+                        content: [
+                            { type: 'p', text: 'In Trentino non esiste un tetto generale sui posti letto a livello provinciale come in Alto Adige.' },
+                            { type: 'h3', text: 'Principali Limiti' },
+                            { type: 'list', items: [
+                                'L\'apertura di B&B o Case e Appartamenti per Vacanze (CAV) in forma imprenditoriale è spesso soggetta ad <strong>autorizzazione comunale</strong> e al rispetto dei parametri urbanistici e della destinazione d\'uso dell\'immobile.',
+                                'Potrebbero esistere limitazioni specifiche nei <strong>Regolamenti Edilizi o PUC Comunali</strong>, soprattutto nelle aree ad alta tensione turistica.'
+                            ]},
+                            { type: 'h3', text: 'Consiglio' },
+                            { type: 'p', text: 'Controlla sempre il <strong>Piano Urbanistico Comunale (PUC)</strong> del Comune di interesse per verificare eventuali vincoli o quote specifiche per nuove aperture ricettive.' }
+                        ]
+                    },
+                    bolzano: {
+                        title: "3. Limitazioni Territoriali (PAB)",
+                        content: [
+                            { type: 'p', text: 'L\'Alto Adige ha introdotto un rigido meccanismo per limitare la crescita dell\'offerta ricettiva, basato su un tetto massimo di posti letto complessivo.' },
+                            { type: 'h3', text: 'Tetto Posti Letto' },
+                            { type: 'p', text: 'Il regolamento di attuazione della Legge Territorio e Paesaggio (L.P. 9/2018) fissa il tetto massimo di posti letto e disciplina la possibilità di nuove aperture.' },
+                            { type: 'h3', text: 'Come Aprire una Nuova Struttura' },
+                            { type: 'p', text: 'L\'aumento dei posti letto è bloccato. L\'apertura di una nuova struttura (non esentata) è consentita solo attraverso: <ul><li><strong>Cessione di posti letto</strong> (ottenendoli da strutture che chiudono).</li><li><strong>Quota comunale/provinciale</strong> (molto limitata e gestita tramite bandi o assegnazioni).</li></ul>' },
+                            { type: 'link', text: 'Esempio (News sul Regolamento Posti Letto PAB)', url: 'https://news.provincia.bz.it/it/news/posti-letto-nelle-zone-turistiche-via-libera-al-nuovo-regolamento' }
+                        ]
+                    }
+                }
+            };
+
+            const filterButtons = document.querySelectorAll('.filter-btn');
+
+            let activeTopic = '';
+
+            function generateHtml(dataArray) {
+                let html = '';
+                if (!dataArray || dataArray.length === 0) {
+                    return '<p>Dati non disponibili.</p>';
+                }
+                dataArray.forEach(item => {
+                    switch (item.type) {
+                        case 'h3':
+                            html += `<h3>${item.text}</h3>`;
+                            break;
+                        case 'p':
+                            html += `<p class="mb-3">${item.text}</p>`;
+                            break;
+                        case 'link':
+                            html += `<p class="mb-3">Link Riferimento: <a href="${item.url}" target="_blank" rel="noopener noreferrer">${item.text}</a></p>`;
+                            break;
+                        case 'list':
+                            html += '<ul class="space-y-2 mb-3">';
+                            item.items.forEach(li => {
+                                html += `<li>${li}</li>`;
+                            });
+                            html += '</ul>';
+                            break;
+                    }
+                });
+                return html;
+            }
+
+            function loadContent(topic) {
+                activeTopic = topic;
+
+                // 1. Aggiorna stato pulsanti
+                filterButtons.forEach(btn => {
+                    if (btn.dataset.topic === topic) {
+                        btn.classList.add('active');
+                    } else {
+                        btn.classList.remove('active');
+                    }
+                });
+
+                // 2. Carica contenuto per Trento
+                const trentoData = guideData[topic]?.trento;
+                const trentoDisplay = document.getElementById('trento-content-display');
+                if (trentoData) {
+                    let html = generateHtml(trentoData.content);
+                    html = `<h3 class="text-xl font-bold text-slate-800 mb-4">${trentoData.title}</h3>` + html;
+                    trentoDisplay.innerHTML = html;
+                } else {
+                    trentoDisplay.innerHTML = '<p class="text-center text-slate-500 mt-12">Dati non disponibili per questo argomento in PAT.</p>';
+                }
+
+                // 3. Carica contenuto per Bolzano
+                const bolzanoData = guideData[topic]?.bolzano;
+                const bolzanoDisplay = document.getElementById('bolzano-content-display');
+                if (bolzanoData) {
+                    let html = generateHtml(bolzanoData.content);
+                    html = `<h3 class="text-xl font-bold text-slate-800 mb-4">${bolzanoData.title}</h3>` + html;
+                    bolzanoDisplay.innerHTML = html;
+                } else {
+                    bolzanoDisplay.innerHTML = '<p class="text-center text-slate-500 mt-12">Dati non disponibili per questo argomento in PAB.</p>';
+                }
+            }
+            
+            filterButtons.forEach(btn => {
+                btn.addEventListener('click', () => {
+                    loadContent(btn.dataset.topic);
+                });
+            });
+
+            // Carica la sezione di default all'avvio (Adempimenti)
+            loadContent('compliance');
+        });
+    </script>
+</body>
+</html>
